@@ -29,8 +29,10 @@ const MODELS = {
   },
   whisper: {
     modelSrc: WHISPER_TINY_Q8_0,
-    modelType: 'whisper',
-    vadModelSrc: VAD_SILERO_5_1_2,
+    modelType: 'whispercpp-transcription',
+    modelConfig: {
+      vadModelSrc: VAD_SILERO_5_1_2,
+    },
   },
 }
 

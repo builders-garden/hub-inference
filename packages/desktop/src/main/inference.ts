@@ -67,7 +67,7 @@ export class InferenceManager {
 
     const loadOpts: any = {
       modelSrc,
-      modelType,
+      modelType: modelType === 'whisper' ? 'whispercpp-transcription' : modelType,
       delegate: {
         topic: info.topic_hex,
         providerPublicKey: info.provider_public_key,
@@ -75,9 +75,11 @@ export class InferenceManager {
       }
     }
 
-    // Whisper requires VAD model
+    // Whisper requires VAD model inside modelConfig
     if (modelType === 'whisper') {
-      loadOpts.vadModelSrc = sdkModule.VAD_SILERO_5_1_2
+      loadOpts.modelConfig = {
+        vadModelSrc: sdkModule.VAD_SILERO_5_1_2,
+      }
     }
 
     const modelId = await sdkModule.loadModel(loadOpts)
