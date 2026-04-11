@@ -1,0 +1,113 @@
+import { app, BrowserWindow, ipcMain } from 'electron'
+import { join } from 'path'
+import { electronApp, optimizer, is } from '@electron-toolkit/utils'
+import { HubClient } from './hub-client'
+import { InferenceManager } from './inference'
+import { QuotaManager } from './quota'
+import { createLocalApiServer } from './local-api'
+
+app.commandLine.appendSwitch('no-sandbox')
+
+let win: BrowserWindow | null = null
+const hubClient = new HubClient()
+const inference = new InferenceManager()
+const quota = new QuotaManager()
+let localApiServer: any = null
+
+function createWindow(): void {
+  win = new BrowserWindow({
+    width: 900,
+    height: 670,
+    show: false,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  })
+  win.on('ready-to-show', () => win!.show())
+  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
+    win.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  } else {
+    win.loadFile(join(__dirname, '../renderer/index.html'))
+  }
+}
+
+function setupHandlers(): void {
+  ipcMain.handle('register', async (_e, apiBase, email, name, password, inviteCode) => {
+    hubClient.configure({ api: apiBase, code: inviteCode })
+    const result = await hubClient.register(email, name, password, inviteCode)
+    await initSession()
+    return result
+  })
+
+  ipcMain.handle('login', async (_e, apiBase, email, password) => {
+    hubClient.configure({ api: apiBase, code: '' })
+    const result = await hubClient.login(email, password)
+    await initSession()
+    return result
+  })
+
+  ipcMain.handle('get-models', () => inference.getAvailableModelNames())
+
+  ipcMain.handle('get-quota', () => ({
+    remaining: quota.remaining,
+    used: quota.used
+  }))
+
+  ipcMain.handle('infer', async (_e, model, history) => {
+    if (!quota.hasSufficientQuota()) {
+      throw new Error('Quota depleted')
+    }
+    const requestId = crypto.randomUUID()
+    const { tokensUsed } = await inference.complete(model, history, (token) => {
+      win?.webContents.send('token', token)
+    })
+    win?.webContents.send('infer-done', tokensUsed)
+
+    quota.recordLocal(tokensUsed)
+    hubClient.reportUsage(requestId, model, tokensUsed).catch(() => {
+      quota.queueUsageReport({ id: requestId, modelId: model, tokensUsed })
+    })
+  })
+
+  ipcMain.handle('get-api-endpoint', () => 'http://127.0.0.1:11434')
+
+  ipcMain.handle('get-session', () => {
+    if (!hubClient.token) return null
+    return { loggedIn: true, apiBase: hubClient.apiBase }
+  })
+}
+
+async function initSession() {
+  const models = await hubClient.getModels()
+  inference.setAvailableModels(models)
+  const serverQuota = await hubClient.getQuota()
+  quota.sync(serverQuota)
+
+  if (!localApiServer) {
+    localApiServer = createLocalApiServer(inference, quota, hubClient)
+  }
+
+  const pending = quota.drainPendingReports()
+  for (const report of pending) {
+    hubClient.reportUsage(report.id, report.modelId, report.tokensUsed).catch(() => {
+      quota.queueUsageReport(report)
+    })
+  }
+}
+
+app.whenReady().then(() => {
+  electronApp.setAppUserModelId('com.hub-inference')
+  app.on('browser-window-created', (_, window) => {
+    optimizer.watchWindowShortcuts(window)
+  })
+  createWindow()
+  setupHandlers()
+})
+
+app.on('window-all-closed', async () => {
+  await inference.unloadAll()
+  localApiServer?.close()
+  if (process.platform !== 'darwin') app.quit()
+})
