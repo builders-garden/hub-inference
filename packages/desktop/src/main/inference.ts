@@ -68,17 +68,20 @@ export class InferenceManager {
     const loadOpts: any = {
       modelSrc,
       modelType: modelType === 'whisper' ? 'whispercpp-transcription' : modelType,
-      delegate: {
-        topic: info.topic_hex,
-        providerPublicKey: info.provider_public_key,
-        timeout: 10_000,
-      }
     }
 
-    // Whisper requires VAD model inside modelConfig
+    // Whisper runs locally (SDK doesn't support delegated transcription).
+    // LLM models use P2P delegation to the provider.
     if (modelType === 'whisper') {
       loadOpts.modelConfig = {
         vadModelSrc: sdkModule.VAD_SILERO_5_1_2,
+        audio_format: 's16le',
+      }
+    } else {
+      loadOpts.delegate = {
+        topic: info.topic_hex,
+        providerPublicKey: info.provider_public_key,
+        timeout: 10_000,
       }
     }
 

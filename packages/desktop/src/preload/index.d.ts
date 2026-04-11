@@ -1,3 +1,11 @@
+interface InferStats {
+  tokensUsed: number
+  ttft: number
+  totalTime: number
+  tps: number
+  tokenCount: number
+}
+
 declare global {
   interface Window {
     hubAPI: {
@@ -7,7 +15,7 @@ declare global {
       getQuota: () => Promise<{ remaining: number; used: number }>
       infer: (model: string, history: { role: string; content: string }[]) => Promise<void>
       onToken: (cb: (token: string) => void) => void
-      onInferDone: (cb: (tokensUsed: number) => void) => void
+      onInferDone: (cb: (stats: InferStats) => void) => void
       transcribe: (model: string, audioBase64: string) => Promise<{ text: string; tokensUsed: number }>
       getApiEndpoint: () => Promise<string>
       getSession: () => Promise<{ loggedIn: boolean; apiBase: string } | null>

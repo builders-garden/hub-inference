@@ -41,9 +41,12 @@ let localApiServer: any = null
 
 function createWindow(): void {
   win = new BrowserWindow({
+    title: 'Hub Inference',
     width: 900,
     height: 670,
     show: false,
+    titleBarStyle: 'hiddenInset',
+    trafficLightPosition: { x: 16, y: 16 },
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -88,10 +91,19 @@ function setupHandlers(): void {
       throw new Error('Quota depleted')
     }
     const requestId = crypto.randomUUID()
+    const startTime = Date.now()
+    let firstTokenTime = 0
+    let tokenCount = 0
     const { tokensUsed } = await inference.complete(model, history, (token) => {
+      tokenCount++
+      if (tokenCount === 1) {
+        firstTokenTime = Date.now() - startTime
+      }
       win?.webContents.send('token', token)
     })
-    win?.webContents.send('infer-done', tokensUsed)
+    const totalTime = Date.now() - startTime
+    const tps = tokenCount > 0 ? (tokenCount / (totalTime / 1000)).toFixed(1) : '0'
+    win?.webContents.send('infer-done', { tokensUsed, ttft: firstTokenTime, totalTime, tps: parseFloat(tps), tokenCount })
 
     quota.recordLocal(tokensUsed)
     hubClient.reportUsage(requestId, model, tokensUsed).catch(() => {
@@ -146,6 +158,17 @@ app.whenReady().then(() => {
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)
   })
+
+  // Grant microphone permission for whisper transcription
+  const { session } = require('electron')
+  session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
+    if (permission === 'media') {
+      callback(true)
+    } else {
+      callback(false)
+    }
+  })
+
   createWindow()
   setupHandlers()
 })

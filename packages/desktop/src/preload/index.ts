@@ -1,5 +1,13 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
+export interface InferStats {
+  tokensUsed: number
+  ttft: number
+  totalTime: number
+  tps: number
+  tokenCount: number
+}
+
 contextBridge.exposeInMainWorld('hubAPI', {
   // Onboarding
   register: (apiBase: string, email: string, name: string, password: string, inviteCode: string): Promise<any> =>
@@ -18,8 +26,8 @@ contextBridge.exposeInMainWorld('hubAPI', {
   onToken: (cb: (token: string) => void): void => {
     ipcRenderer.on('token', (_event, token) => cb(token))
   },
-  onInferDone: (cb: (tokensUsed: number) => void): void => {
-    ipcRenderer.on('infer-done', (_event, tokensUsed) => cb(tokensUsed))
+  onInferDone: (cb: (stats: InferStats) => void): void => {
+    ipcRenderer.on('infer-done', (_event, stats) => cb(stats))
   },
 
   // Transcription
