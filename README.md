@@ -39,6 +39,35 @@ Everything connects over Hyperswarm P2P. The GPU provider and the member's app f
 
 **No central inference server.** The Electron app connects directly to the GPU machine over P2P. The Auth API only handles authentication, quotas, and model registration — it never sees prompts or responses.
 
+## How discovery works
+
+Members never deal with IP addresses, topics, or public keys. The invite code handles everything:
+
+```
+1. Admin creates invite code
+   └─► code grants access to the Auth API
+
+2. Member pastes invite code in Electron app
+   └─► app registers with Auth API, gets a JWT token
+
+3. App calls GET /models on the Auth API
+   └─► receives model entries with topic_hex + provider_public_key
+       ┌──────────────────────────────────────────────┐
+       │  { "name": "llama-3.2-1b",                   │
+       │    "topic_hex": "66646f69686572...",           │
+       │    "provider_public_key": "8d5b83fa..." }     │
+       └──────────────────────────────────────────────┘
+
+4. App uses topic_hex to find the provider on Hyperswarm DHT
+   └─► DHT connects the two peers directly (P2P)
+   └─► provider_public_key verifies it's the right machine
+
+5. Member sees models in a dropdown, sends a message
+   └─► inference happens over encrypted P2P — Auth API is never in the path
+```
+
+The **topic** is like a room name on the DHT — the provider announces on it, and the app looks it up. The **public key** ensures no rogue peer can impersonate the provider. All of this is invisible to the member.
+
 ## The three actors
 
 ### Hub Admin
