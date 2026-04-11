@@ -66,10 +66,9 @@ export function DevPage(): React.JSX.Element {
     setTesting(true)
     setTestResult(null)
     try {
-      const res = await fetch(`${baseUrl}/models`)
-      const data = await res.json()
-      if (data.data && data.data.length > 0) {
-        setTestResult({ ok: true, message: `Connected — ${data.data.length} model(s) available` })
+      const m = await window.hubAPI.getModels()
+      if (m && m.length > 0) {
+        setTestResult({ ok: true, message: `Connected — ${m.length} model(s) available` })
       } else {
         setTestResult({ ok: false, message: 'Connected but no models found' })
       }
