@@ -9,11 +9,21 @@ import { createLocalApiServer } from './local-api'
 
 app.commandLine.appendSwitch('no-sandbox')
 
+<<<<<<< Updated upstream
 // In packaged app, add extraResources/node_modules to module resolution
 // so @qvac/sdk and its transitive deps can find each other
 if (app.isPackaged) {
   const extraModules = join(process.resourcesPath, 'node_modules')
   ;(Module as any).globalPaths.push(extraModules)
+=======
+// WSL / remote desktop / broken GL drivers: GPU process can crash in a loop (MESA ZINK, D3D12).
+// Auto-off under WSL; set HUB_INFERENCE_DISABLE_GPU=0 to force GPU on, or =1 to disable elsewhere.
+const disableGpu =
+  process.env['HUB_INFERENCE_DISABLE_GPU'] === '1' ||
+  (process.env['WSL_DISTRO_NAME'] && process.env['HUB_INFERENCE_DISABLE_GPU'] !== '0')
+if (disableGpu) {
+  app.disableHardwareAcceleration()
+>>>>>>> Stashed changes
 }
 
 let win: BrowserWindow | null = null
