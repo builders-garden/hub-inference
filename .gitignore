@@ -4,3 +4,5 @@ node_modules/
 *.db-wal
 out/
 dist/
+release/
+sdk-modules/

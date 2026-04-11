@@ -1,7 +1,20 @@
+import { app } from 'electron'
+import { join } from 'path'
+import { createRequire } from 'module'
+
 // Dynamic import to avoid CJS/ESM conflict — @qvac/sdk is ESM-only
+// In packaged app, @qvac/sdk lives in extraResources/node_modules
 let sdk: any = null
 async function getSDK() {
-  if (!sdk) sdk = await import('@qvac/sdk')
+  if (!sdk) {
+    if (app.isPackaged) {
+      // Packaged: resolve from extraResources
+      const resourcePath = join(process.resourcesPath, 'node_modules', '@qvac', 'sdk')
+      sdk = await import(resourcePath)
+    } else {
+      sdk = await import('@qvac/sdk')
+    }
+  }
   return sdk
 }
 
