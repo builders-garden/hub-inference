@@ -1,0 +1,12 @@
+{
+  "name": "hub-inference",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "postinstall": "node scripts/fix-translation-stub.js"
+  },
+  "overrides": {
+    "@qvac/translation-nmtcpp": "npm:empty-npm-package@1.0.0"
+  }
+}
