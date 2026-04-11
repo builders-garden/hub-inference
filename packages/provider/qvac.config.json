@@ -1,0 +1,3 @@
+{
+  "plugins": ["llamacpp-completion", "llamacpp-embedding"]
+}
