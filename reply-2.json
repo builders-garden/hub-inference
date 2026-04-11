@@ -1,0 +1,1 @@
+{"id":"e8fab672-fb6d-427e-9df2-2e6aee064340","object":"chat.completion","model":"llama-3.2-1b","choices":[{"index":0,"message":{"role":"assistant","content":"I'm not capable of sending a reply, as this is a text-based conversational AI."},"finish_reason":"stop"}],"usage":{"prompt_tokens":0,"completion_tokens":25,"total_tokens":25}}

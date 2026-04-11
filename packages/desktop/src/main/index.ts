@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
+import { existsSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'path'
-import Module from 'module'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { HubClient } from './hub-client'
 import { InferenceManager } from './inference'
@@ -9,11 +10,18 @@ import { createLocalApiServer } from './local-api'
 
 app.commandLine.appendSwitch('no-sandbox')
 
-// In packaged app, add extraResources/node_modules to module resolution
-// so @qvac/sdk and its transitive deps can find each other
-if (app.isPackaged) {
-  const extraModules = join(process.resourcesPath, 'node_modules')
-  ;(Module as any).globalPaths.push(extraModules)
+// Packaged app: electron-builder puts SDK deps under resources/node_modules (see electron-builder.yml).
+if (app.isPackaged && process.resourcesPath) {
+  const req = createRequire(import.meta.url)
+  const { globalPaths } = req('module') as { globalPaths: string[] }
+  for (const dir of [
+    join(process.resourcesPath, 'node_modules'),
+    join(process.resourcesPath, 'app.asar.unpacked', 'node_modules')
+  ]) {
+    if (existsSync(dir) && !globalPaths.includes(dir)) {
+      globalPaths.unshift(dir)
+    }
+  }
 }
 
 // WSL / remote desktop / broken GL drivers: GPU process can crash in a loop (MESA ZINK, D3D12).

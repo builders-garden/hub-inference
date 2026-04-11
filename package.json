@@ -6,7 +6,12 @@
     "packages/*"
   ],
   "scripts": {
-    "postinstall": "node scripts/fix-translation-stub.js"
+    "postinstall": "node scripts/fix-translation-stub.js",
+    "bench:local-api": "tsx scripts/concurrent-chat-requests.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2"
   },
   "overrides": {
     "@qvac/translation-nmtcpp": "npm:empty-npm-package@1.0.0"

@@ -1,0 +1,1 @@
+{"id":"26a96465-6d89-4b32-aadc-0550f06d98c6","object":"chat.completion","model":"llama-3.2-1b","choices":[{"index":0,"message":{"role":"assistant","content":""},"finish_reason":"stop"}],"usage":{"prompt_tokens":0,"completion_tokens":4,"total_tokens":4}}
