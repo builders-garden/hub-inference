@@ -9,13 +9,13 @@ import { createLocalApiServer } from './local-api'
 
 app.commandLine.appendSwitch('no-sandbox')
 
-<<<<<<< Updated upstream
 // In packaged app, add extraResources/node_modules to module resolution
 // so @qvac/sdk and its transitive deps can find each other
 if (app.isPackaged) {
   const extraModules = join(process.resourcesPath, 'node_modules')
   ;(Module as any).globalPaths.push(extraModules)
-=======
+}
+
 // WSL / remote desktop / broken GL drivers: GPU process can crash in a loop (MESA ZINK, D3D12).
 // Auto-off under WSL; set HUB_INFERENCE_DISABLE_GPU=0 to force GPU on, or =1 to disable elsewhere.
 const disableGpu =
@@ -23,7 +23,6 @@ const disableGpu =
   (process.env['WSL_DISTRO_NAME'] && process.env['HUB_INFERENCE_DISABLE_GPU'] !== '0')
 if (disableGpu) {
   app.disableHardwareAcceleration()
->>>>>>> Stashed changes
 }
 
 let win: BrowserWindow | null = null
@@ -66,7 +65,10 @@ function setupHandlers(): void {
     return result
   })
 
-  ipcMain.handle('get-models', () => inference.getAvailableModelNames())
+  ipcMain.handle('get-models', () => {
+    const names = inference.getAvailableModelNames()
+    return names.map(name => ({ name, type: inference.getModelType(name) }))
+  })
 
   ipcMain.handle('get-quota', () => ({
     remaining: quota.remaining,
@@ -87,6 +89,22 @@ function setupHandlers(): void {
     hubClient.reportUsage(requestId, model, tokensUsed).catch(() => {
       quota.queueUsageReport({ id: requestId, modelId: model, tokensUsed })
     })
+  })
+
+  ipcMain.handle('transcribe', async (_e, model, audioBase64) => {
+    if (!quota.hasSufficientQuota()) {
+      throw new Error('Quota depleted')
+    }
+    const audioBuffer = Buffer.from(audioBase64, 'base64')
+    const requestId = crypto.randomUUID()
+    const { text, tokensUsed } = await inference.transcribe(model, audioBuffer)
+
+    quota.recordLocal(tokensUsed)
+    hubClient.reportUsage(requestId, model, tokensUsed).catch(() => {
+      quota.queueUsageReport({ id: requestId, modelId: model, tokensUsed })
+    })
+
+    return { text, tokensUsed }
   })
 
   ipcMain.handle('get-api-endpoint', () => 'http://127.0.0.1:11434')

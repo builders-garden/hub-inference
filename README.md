@@ -7,13 +7,13 @@ P2P local inference system for coworking hubs. Members connect via an Electron a
 ```
 [Auth API]  ← login, quotas, model registry
      │
-[Electron App] ──P2P──→ [GPU Provider 1: Llama 3.2 1B]
-[Electron App] ──P2P──→ [GPU Provider 2: Qwen 1.5B]
+[Electron App] ──P2P──→ [GPU Provider 1: Llama 3.2 1B]  (chat)
+[Electron App] ──P2P──→ [GPU Provider 2: Whisper Tiny]   (speech-to-text)
 ```
 
 - **Provider** — GPU machine running a model, serves inference over P2P
 - **Auth API + CLI** — member accounts, invite codes, token quotas
-- **Electron App** — chat UI + local OpenAI-compatible API (`localhost:11434`)
+- **Electron App** — chat UI with voice dictation + local OpenAI-compatible API (`localhost:11434`)
 
 ## Prerequisites
 
@@ -51,21 +51,36 @@ Pick a topic hex string (any 64-char hex, shared between provider and consumers)
 ```bash
 cd hub-inference/packages/provider
 
+# LLM provider (default)
 node provider.js 66646f696865726f6569686a726530776a66646f696865726f6569686a726530
 # Prints: Public Key: <provider-public-key>
 ```
 
 Copy the printed public key for the next step.
 
+#### Optional: Whisper Provider (Terminal 2b)
+
+Run a second provider for speech-to-text on a **different topic**:
+
+```bash
+node provider.js aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899 whisper
+# Prints: Public Key: <whisper-public-key>
+```
+
 ### 3. Register Model + Create Invite (Terminal 1)
 
 ```bash
 cd hub-inference/packages/auth-api
 
-# Register the model (use the topic and public key from step 2)
+# Register the LLM model
 node src/cli.js model add llama-3.2-1b \
   66646f696865726f6569686a726530776a66646f696865726f6569686a726530 \
   <provider-public-key>
+
+# Optional: Register the Whisper model
+node src/cli.js model add whisper-tiny \
+  aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899 \
+  <whisper-public-key>
 
 # Generate an invite code with 50k token quota
 node src/cli.js member invite --api http://127.0.0.1:3000 --quota 50000
@@ -82,6 +97,8 @@ npm run dev
 
 - First time: use **Join with invite**, paste the invite code, fill in your details
 - After that: use **Log in** with your email and password
+
+When a Whisper provider is available, a microphone button appears in the chat input. Hold it to record, release to transcribe — the transcribed text is inserted into the input field.
 
 ### 5. Use the Local API
 

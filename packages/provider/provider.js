@@ -1,21 +1,53 @@
-import { startQVACProvider, loadModel, LLAMA_3_2_1B_INST_Q4_0 } from '@qvac/sdk'
+import {
+  startQVACProvider,
+  loadModel,
+  LLAMA_3_2_1B_INST_Q4_0,
+  WHISPER_TINY_Q8_0,
+  VAD_SILERO_5_1_2,
+} from '@qvac/sdk'
 
 const topic = process.argv[2]
+const modelType = process.argv[3] || 'llm'
 
 if (!topic) {
-  console.error('Usage: node provider.js <topic-hex>')
-  console.error('Example: node provider.js abc123def456')
+  console.error('Usage: node provider.js <topic-hex> [model-type]')
+  console.error('')
+  console.error('Model types:')
+  console.error('  llm      — Llama 3.2 1B (default)')
+  console.error('  whisper  — Whisper Tiny Q8_0')
+  console.error('')
+  console.error('Example:')
+  console.error('  node provider.js abc123def456 llm')
+  console.error('  node provider.js abc123def456 whisper')
+  process.exit(1)
+}
+
+const MODELS = {
+  llm: {
+    modelSrc: LLAMA_3_2_1B_INST_Q4_0,
+    modelType: 'llm',
+  },
+  whisper: {
+    modelSrc: WHISPER_TINY_Q8_0,
+    modelType: 'whisper',
+    vadModelSrc: VAD_SILERO_5_1_2,
+  },
+}
+
+const config = MODELS[modelType]
+if (!config) {
+  console.error(`Unknown model type: ${modelType}`)
+  console.error(`Available: ${Object.keys(MODELS).join(', ')}`)
   process.exit(1)
 }
 
 console.log(`Starting provider...`)
 console.log(`Topic: ${topic}`)
+console.log(`Model type: ${modelType}`)
 
 try {
-  // Load the model so the provider can serve inference requests
   const modelId = await loadModel({
-    modelSrc: LLAMA_3_2_1B_INST_Q4_0,
-    modelType: 'llm',
+    ...config,
     onProgress: (progress) => {
       console.log(`Download: ${progress.percentage.toFixed(1)}%`)
     }

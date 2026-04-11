@@ -8,7 +8,8 @@ contextBridge.exposeInMainWorld('hubAPI', {
     ipcRenderer.invoke('login', apiBase, email, password),
 
   // Session
-  getModels: (): Promise<string[]> => ipcRenderer.invoke('get-models'),
+  getModels: (): Promise<{ name: string; type: 'llm' | 'whisper' }[]> =>
+    ipcRenderer.invoke('get-models'),
   getQuota: (): Promise<{ remaining: number; used: number }> => ipcRenderer.invoke('get-quota'),
 
   // Inference
@@ -20,6 +21,10 @@ contextBridge.exposeInMainWorld('hubAPI', {
   onInferDone: (cb: (tokensUsed: number) => void): void => {
     ipcRenderer.on('infer-done', (_event, tokensUsed) => cb(tokensUsed))
   },
+
+  // Transcription
+  transcribe: (model: string, audioBase64: string): Promise<{ text: string; tokensUsed: number }> =>
+    ipcRenderer.invoke('transcribe', model, audioBase64),
 
   // Local API
   getApiEndpoint: (): Promise<string> => ipcRenderer.invoke('get-api-endpoint'),
