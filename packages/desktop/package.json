@@ -20,7 +20,7 @@
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.1",
     "@electron-toolkit/utils": "^3.0.0",
-    "@qvac/sdk": "^0.8.2",
+    "@qvac/sdk": "^0.8.3",
     "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4.2.2",
     "bare-abort-controller": "^1.0.0",

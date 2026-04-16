@@ -6,3 +6,18 @@ out/
 dist/
 release/
 sdk-modules/
+
+# Benchmark / test output
+reply-*.json
+benchmark-responses/
+
+# Lockfiles from other package managers (project uses npm)
+pnpm-lock.yaml
+yarn.lock
+
+# OS
+.DS_Store
+
+# Env
+.env
+.env.*
