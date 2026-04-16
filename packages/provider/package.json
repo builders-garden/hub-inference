@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@qvac/sdk": "^0.8.2"
+    "@qvac/sdk": "^0.8.3"
   }
 }
